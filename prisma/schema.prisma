@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Vehiculo {
+  patente    String   @id
+  marca      String
+  modelo     String
+  anio       Int
+  conductor  String
+  mail       String
+  estado     String
+  precio_compra Float?
+
+  snapshots      SnapshotKilometraje[]
+  planes         PlanService[]
+  logs           RegistroNotificacion[]
+  mantenimientos Mantenimiento[]
+  alquileres     Alquiler[]
+}
+
+model Mantenimiento {
+  id              Int      @id @default(autoincrement())
+  patente         String
+  vehiculo        Vehiculo @relation(fields: [patente], references: [patente])
+  tipo            String   // Ej: 'Service Programado', 'Cambio Neumáticos', 'Frenos', etc.
+  descripcion     String?
+  kilometraje     Int
+  fecha           DateTime
+  costo           Float?
+  proveedor       String?
+}
+
+model Alquiler {
+  id              Int      @id @default(autoincrement())
+  patente         String
+  vehiculo        Vehiculo @relation(fields: [patente], references: [patente])
+  cliente         String
+  fecha_inicio    DateTime
+  fecha_fin       DateTime?
+  valor_mensual   Float
+}
+
+model SnapshotKilometraje {
+  id             Int      @id @default(autoincrement())
+  patente        String
+  vehiculo       Vehiculo @relation(fields: [patente], references: [patente])
+  kilometraje    Int
+  fecha_snapshot DateTime
+
+  @@unique([patente, fecha_snapshot])
+}
+
+model PlanService {
+  id                  Int       @id @default(autoincrement())
+  patente             String
+  vehiculo            Vehiculo  @relation(fields: [patente], references: [patente])
+  tipo_service        String
+  km_objetivo_service Int
+  fecha_realizado     DateTime?
+  km_realizado        Int?
+
+  @@unique([patente, tipo_service, km_objetivo_service])
+}
+
+model RegistroNotificacion {
+  id             Int      @id @default(autoincrement())
+  fecha_envio    DateTime @default(now())
+  patente        String
+  vehiculo       Vehiculo @relation(fields: [patente], references: [patente])
+  tipo_service   String
+  km_actual      Int
+  estado         String
+  usuario_emisor String
+}
